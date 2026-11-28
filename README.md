@@ -80,6 +80,7 @@ Exports contain credential names only, never secrets. Keys go in n8n credentials
 - [Fine-tuning vs RAG](docs/fine-tuning-vs-rag.md)
 - [Troubleshooting](docs/troubleshooting.md)
 - [Lessons learned](docs/lessons-learned.md)
+- [ngrok: hosting a local n8n for WhatsApp webhooks](docs/ngrok-local-webhooks.md)
 
 ## Roadmap
 

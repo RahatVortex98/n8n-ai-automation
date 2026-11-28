@@ -25,3 +25,8 @@
 
 ## Security
 - Never paste API keys into chats or commit them. Replace credential IDs and personal emails in exported JSON.
+
+## Hosting
+- No hosting plan is needed for learning. A local n8n plus an ngrok tunnel gives the public HTTPS URL that webhook services need.
+  See [ngrok-local-webhooks.md](ngrok-local-webhooks.md).
+- Save the n8n owner password in a password manager.
