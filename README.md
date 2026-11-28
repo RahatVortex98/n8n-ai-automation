@@ -81,6 +81,7 @@ Exports contain credential names only, never secrets. Keys go in n8n credentials
 - [Troubleshooting](docs/troubleshooting.md)
 - [Lessons learned](docs/lessons-learned.md)
 - [ngrok: hosting a local n8n for WhatsApp webhooks](docs/ngrok-local-webhooks.md)
+- [WhatsApp credentials: Meta app setup](docs/whatsapp-credentials.md)
 
 ## Roadmap
 
