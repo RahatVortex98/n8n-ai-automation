@@ -60,3 +60,10 @@ Switch every Gemini node to a Flash model (`gemini-3.6-flash`, `gemini-3.5-flash
 ## 13. Expression not evaluated (shows `{{ ... }}` as text)
 A field must be in **Expression** mode (its value starts with `=`). Plain text with `{{ }}` is sent literally.
 Example: the subject of the daily email summary.
+
+## 14. WhatsApp Trigger never fires (no POST in ngrok)
+The app is not subscribed to the WhatsApp Business Account, or the n8n credential belongs to a different Meta app.
+See [whatsapp-credentials.md](whatsapp-credentials.md), section 6.
+
+## 15. WhatsApp reply shows `{{ $json.output }}` as text
+The Send message field was in Fixed mode. Switch it to Expression and republish the workflow.
