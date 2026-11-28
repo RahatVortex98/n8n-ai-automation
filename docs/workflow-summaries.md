@@ -134,3 +134,15 @@ Gemini ranks the day's emails and returns an HTML fragment (priority summary and
 - The reply is sent automatically with no approval. For real use, create a draft or add a human approval step.
 - The trigger has no filter. Use `in:inbox` (and exclude your own address) so the workflow cannot react to its own sent replies.
 - A Gmail tool is attached to the Message a model node but is not needed, since the Reply node sends the mail.
+
+## 15 WhatsApp AI assistant
+![WhatsApp AI assistant](../screenshots/15-whatsapp-ai-assistant.png)
+
+**Flow:** WhatsApp Trigger (`messages`) → AI Agent (Gemini, Simple Memory keyed by the sender's number, tools: Wikipedia, Calculator, Gmail send) → WhatsApp Send message.
+The agent prompt is `{{ $json.messages[0].text.body }}` and the reply text is `{{ $json.output }}`. The workflow runs on a local n8n made reachable by an ngrok tunnel
+(see [ngrok guide](ngrok-local-webhooks.md)) and uses a Meta test number (see [WhatsApp credentials](whatsapp-credentials.md)).
+**Learned:** the app must be subscribed to the WhatsApp Business Account to receive messages, expressions must be in Expression mode, and published runs appear in the Executions tab.
+**Known risks and improvements:**
+- The export has a hard-coded recipient. It should reply to the sender with `{{ $('WhatsApp Trigger').first().json.contacts[0].wa_id }}`, otherwise every answer goes to one number.
+- The Gmail tool lets anyone who messages the number make the agent send email from my account. Remove it or add an approval step and a sender allow-list before real use.
+- Phone number ID and recipient are replaced with placeholders in the export.
