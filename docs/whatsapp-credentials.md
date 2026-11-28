@@ -22,16 +22,25 @@ The trigger also needs a public HTTPS webhook URL. See [ngrok-local-webhooks.md]
 3. In n8n, create a **WhatsApp OAuth API** credential and paste them as **Client ID** (App ID) and **Client Secret** (App Secret).
 
 ## 3. Get the Access Token and Business Account ID (for sending messages)
-1. In the app, go to **WhatsApp → API Setup**.
-2. Copy the **WhatsApp Business Account ID** (not the Phone number ID) and generate an **Access Token**.
-3. In n8n, create a **WhatsApp API** credential with the Access Token and Business Account ID.
-4. In the WhatsApp Business Cloud node, the **Phone Number ID** from the same page is selected as the sender.
-   The temporary test token expires after about a day, so a long-lived (system user) token is needed for anything permanent.
+The new Meta dashboard has no "WhatsApp" menu. WhatsApp is a **use case**:
+1. In the app dashboard, open **Customize the Connect with customers through WhatsApp use case** (or **Use cases → Customize**).
+2. Go to **Basic setup → Step 1. Try it out**. Do not continue to Step 2 or 3 (they need a real phone number, payment and business verification).
+3. In the **Test number** box you will see:
+   - the test phone number,
+   - **Phone Number ID** (used in the send node, not in the credential),
+   - **Messaging account ID**: this is the **Business Account ID (WABA ID)** that n8n asks for,
+   - **Access token**: click **Generate token** and copy it.
+4. Under "Send a message from your test number", open **Recipient**, add my own WhatsApp number and verify it. Send the sample template once to check.
+5. In n8n, create a **WhatsApp API** credential with the Access Token and the Business Account ID.
+6. In the WhatsApp Business Cloud node, choose the test number (Phone Number ID) as the sender.
+The generated test token expires after about a day. A long-lived token needs a System User in Business Settings.
 
-## 4. Connect the webhook
+## 4. Connect the webhook (receive messages)
 1. Start the ngrok tunnel and n8n with `WEBHOOK_URL` set (see the ngrok guide).
-2. Add the WhatsApp Trigger node and copy its webhook URL.
-3. Paste it in the Meta app under **WhatsApp → Configuration → Webhook**, and subscribe to **messages**.
+2. Create the **WhatsApp OAuth API** credential (section 2) and add the **WhatsApp Trigger** node with `messages` selected.
+3. **Publish** the workflow. n8n registers the webhook with Meta by itself. I did not need to type the Callback URL or Verify token
+   in Meta's "Configure Webhooks" form.
+4. Subscribe the app to the WhatsApp Business Account (section 6). This step is what finally made incoming messages arrive.
 
 ## Notes
 - Never commit the App Secret or Access Token. They belong only in n8n credentials.
