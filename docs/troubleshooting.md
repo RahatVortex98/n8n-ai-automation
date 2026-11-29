@@ -67,3 +67,34 @@ See [whatsapp-credentials.md](whatsapp-credentials.md), section 6.
 
 ## 15. WhatsApp reply shows `{{ $json.output }}` as text
 The Send message field was in Fixed mode. Switch it to Expression and republish the workflow.
+
+## 16. AI Agent "No prompt specified" in a text + voice Telegram bot
+**Setup:** one Telegram Trigger, a Switch that splits text and voice messages, then one AI Agent.
+
+**Cause:** the two branches produce different data shapes.
+- Text message: `{{ $json.message.text }}`
+- Voice message: Get a file → Transcribe a recording, so the transcript is at `{{ $json.content.parts[0].text }}`
+
+The AI Agent has a single prompt field, so it can only read one field name. If a branch does not produce
+that name, the prompt resolves to `undefined` and the agent stops with "No prompt specified".
+
+**Fix: add one Edit Fields (Set) node at the end of each branch**, and give both the same field name:
+
+| Branch | Edit Fields node | Field name | Value |
+|---|---|---|---|
+| Text | `For Text` | `text` | `{{ $json.message.text }}` |
+| Voice | `For Voice` | `text` | `{{ $json.content.parts[0].text }}` |
+
+Then the AI Agent prompt is `{{ $json.text }}` for both branches. The agent does not need to know whether the
+message was typed or spoken.
+
+**Why the voice field must be renamed to `text`:** the transcript arrives nested inside `content.parts[0].text`.
+The Edit Fields node copies it to a top-level field called `text`, which is the name the prompt reads.
+I first named the voice field `Voice`, so the voice branch gave the agent a `Voice` field and no `text`,
+and the prompt was empty. Field names are case-sensitive: `Voice` is not `text`.
+
+**Notes**
+- Edit Fields keeps only the fields it sets (unless "Include Other Input Fields" is on). That is fine here,
+  because the Send a text message node reads the chat ID from the trigger with `$('Telegram Trigger')`.
+- The prompt preview shows `undefined` for a branch that did not run in the current execution. Test each
+  branch with a fresh message.

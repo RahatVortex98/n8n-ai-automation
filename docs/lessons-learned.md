@@ -30,3 +30,10 @@
 - No hosting plan is needed for learning. A local n8n plus an ngrok tunnel gives the public HTTPS URL that webhook services need.
   See [ngrok-local-webhooks.md](ngrok-local-webhooks.md).
 - Save the n8n owner password in a password manager.
+
+## Merging branches (Switch)
+- Several branches feeding one AI Agent must all produce the **same field name**. Add an Edit Fields node at the end
+  of each branch (text → `text`, voice transcript → `text`) so the agent prompt is just `{{ $json.text }}`.
+- Renaming a nested value (for example `content.parts[0].text`) to a top-level field is the main job of Edit Fields.
+- Field names are case-sensitive (`Voice` is not `text`).
+- See [troubleshooting.md](troubleshooting.md), entry 16.
