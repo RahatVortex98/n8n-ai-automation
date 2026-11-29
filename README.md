@@ -25,6 +25,7 @@ Backend developer (Laravel / Django) adding AI automation, RAG and agents to the
 | 15 | [WhatsApp AI assistant](workflows/15-whatsapp-ai-assistant.json) | Replies to WhatsApp messages with a Gemini agent that has memory, Wikipedia, a calculator and a Gmail tool | WhatsApp Trigger, AI Agent, Gemini, Simple Memory, tools, WhatsApp send |
 | 16 | [Telegram AI assistant](workflows/16-telegram-ai-assistant.json) | Telegram bot answered by a Gemini agent with memory; calls workflow 17 as a research tool | Telegram Trigger, AI Agent, Simple Memory, Call n8n Workflow tool, Telegram send |
 | 17 | [Telegram research sub-workflow](workflows/17-telegram-research-sub-workflow.json) | Research agent with Wikipedia, Hacker News and SerpApi Google search | Execute Workflow trigger, AI Agent, Wikipedia, Hacker News, SerpApi |
+| 18 | [Telegram text and voice assistant](workflows/18-telegram-text-and-voice-assistant.json) | Telegram bot that understands typed and voice messages, reads and sends Gmail | Telegram Trigger, Switch, Get a file, Gemini transcribe, Edit Fields, AI Agent, Simple Memory, Gmail tools |
 
 Exported JSON files live in [`workflows/`](workflows/). Personal IDs and emails are replaced with `YOUR_...` placeholders; add your own after importing.
 

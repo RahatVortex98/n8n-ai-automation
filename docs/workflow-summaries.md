@@ -164,3 +164,15 @@ The `search_agent` tool calls workflow 17 for web, Wikipedia and Hacker News que
 A specialised "research agent" that the main assistant calls, the multi-agent pattern: one agent delegates to another.
 **Learned:** SerpApi needs its own API key credential. A workflow used as a tool must be published. The pinned test data (`query`) is only for testing in the editor.
 **Known issue:** the agent's prompt is fixed text and does not include the incoming query. Use `{{ $json.query }}` (and define `query` as a trigger input) so the research agent actually sees the question.
+
+## 18 Telegram text and voice assistant
+![Telegram text and voice assistant](../screenshots/18-telegram-text-and-voice-assistant.png)
+
+**Flow:** Telegram Trigger → Switch (`Text` if `message.text` exists, `Voice` if `message.voice.file_id` exists).
+- Text branch: **For Text** (Edit Fields, `text` = `{{ $json.message.text }}`) → AI Agent.
+- Voice branch: **Get a file** (downloads the audio) → **Transcribe a recording** (Gemini audio) → **For Voice** (Edit Fields, `text` = `{{ $json.content.parts[0].text }}`) → AI Agent.
+- AI Agent (Gemini, Simple Memory keyed by chat ID, tools `Gmail_Summary` and `Gmail_send`) → Telegram Send a text message.
+
+**Learned:** both branches must hand the agent the same field name, so each ends with an Edit Fields node that outputs `text` and the agent prompt is just `{{ $json.text }}`.
+Naming the voice field `Voice` instead of `text` caused "No prompt specified" (see [troubleshooting 16](troubleshooting.md)).
+**Risk:** `Gmail_send` can send mail with no approval step. Keep the workflow unpublished when not testing, or tell the agent to show a draft and wait for "yes" before sending.
