@@ -23,6 +23,8 @@ Backend developer (Laravel / Django) adding AI automation, RAG and agents to the
 | 13 | [Daily email summary](workflows/13-daily-email-summary.json) | Every night, reads the last day of Gmail, has Gemini summarise it with action items, and emails an HTML digest | Schedule trigger, Gmail, Aggregate, Gemini, Gmail |
 | 14 | [Sponsorship email automation](workflows/14-sponsorship-email-automation.json) | Reads new Gmail, classifies sponsorship emails with structured output, drafts a reply with Gemini and sends it | Gmail Trigger, Edit Fields, AI Agent + Structured Output Parser, If, Gemini, Gmail reply |
 | 15 | [WhatsApp AI assistant](workflows/15-whatsapp-ai-assistant.json) | Replies to WhatsApp messages with a Gemini agent that has memory, Wikipedia, a calculator and a Gmail tool | WhatsApp Trigger, AI Agent, Gemini, Simple Memory, tools, WhatsApp send |
+| 16 | [Telegram AI assistant](workflows/16-telegram-ai-assistant.json) | Telegram bot answered by a Gemini agent with memory; calls workflow 17 as a research tool | Telegram Trigger, AI Agent, Simple Memory, Call n8n Workflow tool, Telegram send |
+| 17 | [Telegram research sub-workflow](workflows/17-telegram-research-sub-workflow.json) | Research agent with Wikipedia, Hacker News and SerpApi Google search | Execute Workflow trigger, AI Agent, Wikipedia, Hacker News, SerpApi |
 
 Exported JSON files live in [`workflows/`](workflows/). Personal IDs and emails are replaced with `YOUR_...` placeholders; add your own after importing.
 

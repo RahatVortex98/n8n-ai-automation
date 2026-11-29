@@ -146,3 +146,21 @@ The agent prompt is `{{ $json.messages[0].text.body }}` and the reply text is `{
 - The export has a hard-coded recipient. It should reply to the sender with `{{ $('WhatsApp Trigger').first().json.contacts[0].wa_id }}`, otherwise every answer goes to one number.
 - The Gmail tool lets anyone who messages the number make the agent send email from my account. Remove it or add an approval step and a sender allow-list before real use.
 - Phone number ID and recipient are replaced with placeholders in the export.
+
+## 16 Telegram AI assistant
+![Telegram AI assistant](../screenshots/16-telegram-ai-assistant.png)
+
+**Flow:** Telegram Trigger (`message`) → AI Agent (Gemini, Simple Memory keyed by `chat.id`, tool `search_agent`) → Telegram Send a text message.
+The agent prompt is `{{ $json.message.text }}`, the memory key is `{{ $json.message.chat.id }}`, and the reply goes to `{{ $('Telegram Trigger').item.json.message.chat.id }}`.
+The `search_agent` tool calls workflow 17 for web, Wikipedia and Hacker News questions.
+**Learned:** Telegram needs only a bot token from @BotFather (no Meta-style app review), but it still needs a public HTTPS webhook, so the local n8n runs behind ngrok
+(see [ngrok guide](ngrok-local-webhooks.md)). One active trigger per bot.
+**Improvement:** define input fields on the tool (for example `query`) so the agent passes the question explicitly instead of one `input` blob (see troubleshooting 10).
+
+## 17 Telegram research sub-workflow
+![Telegram research sub-workflow](../screenshots/17-telegram-research-sub-workflow.png)
+
+**Flow:** Executed by another workflow → AI Agent (Gemini) with three tools: Wikipedia, Hacker News (get article) and **SerpApi Google search**.
+A specialised "research agent" that the main assistant calls, the multi-agent pattern: one agent delegates to another.
+**Learned:** SerpApi needs its own API key credential. A workflow used as a tool must be published. The pinned test data (`query`) is only for testing in the editor.
+**Known issue:** the agent's prompt is fixed text and does not include the incoming query. Use `{{ $json.query }}` (and define `query` as a trigger input) so the research agent actually sees the question.
