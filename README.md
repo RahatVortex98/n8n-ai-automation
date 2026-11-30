@@ -77,6 +77,25 @@ Google Drive, Google Sheets, Airtable, Gmail.
 
 Exports contain credential names only, never secrets. Keys go in n8n credentials or a local `.env`, never in this repo.
 
+## Start n8n for webhook bots (WhatsApp, Telegram)
+
+Webhook triggers need a public HTTPS URL, so n8n runs locally behind an ngrok tunnel
+(setup: [ngrok guide](docs/ngrok-local-webhooks.md)). Use two PowerShell windows every time.
+
+**Window 1: tunnel.** Wait until it shows `online`.
+```powershell
+ngrok http 127.0.0.1:5678 --url https://YOUR-DOMAIN.ngrok-free.dev
+```
+
+**Window 2: n8n.**
+```powershell
+$env:WEBHOOK_URL="https://YOUR-DOMAIN.ngrok-free.dev"
+n8n start
+```
+
+Then open n8n and **Publish** the workflow. Test URLs (`/webhook-test/`) work only while the editor is listening;
+the production URL (`/webhook/`) works after Publish. Older ngrok versions use `--domain=` instead of `--url`.
+
 ## Notes
 
 - [Workflow summaries](docs/workflow-summaries.md)
