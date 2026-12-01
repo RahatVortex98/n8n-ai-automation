@@ -98,3 +98,27 @@ and the prompt was empty. Field names are case-sensitive: `Voice` is not `text`.
   because the Send a text message node reads the chat ID from the trigger with `$('Telegram Trigger')`.
 - The prompt preview shows `undefined` for a branch that did not run in the current execution. Test each
   branch with a fresh message.
+
+## 17. Sub-workflow agent never receives the request
+The calendar agent's prompt was fixed text (role, tools, date) and did not contain the user's message.
+Fix: define a `query` field on the trigger (Define using fields below), set the agent prompt to `{{ $json.query }}` (Expression mode)
+and move the role text into **Options, System Message**. In the main workflow, refresh the Call n8n Workflow tool so `query` appears and click the sparkle on it.
+
+## 18. Calendar event has no title, wrong date or wrong time
+- `createEvent` had empty Additional Fields. Set **Start** and **End** to be defined by the model, and add **Summary** (the title) the same way.
+- Add a description to Start and End: `ISO 8601 date-time with +06:00 offset, for example 2026-12-02T19:30:00+06:00`.
+- Put `Current date and time: {{ $now }}` and the user timezone in the System Message.
+- Publish the sub-workflow. The production run uses the published version, not the draft (a yellow dot on Publish means unpublished changes).
+- Use **Get Many** (not Get) on `getEvent`, otherwise the agent cannot look up an event ID for update or delete.
+
+## 19. "Service unavailable" or "too many requests" from the agent
+The sub-workflow's Gemini node used a **preview** model (`gemini-3-flash-preview`), which is often overloaded on the free tier.
+Switch to `gemini-3.5-flash-lite` and turn on **Retry On Fail** (Max Tries 3, Wait 3000 ms) in the agent's Settings.
+One chat message can cause several Gemini calls (main agent, sub-agent, each tool step), so wait about a minute between tests.
+The Executions tab of the failing workflow shows the real error.
+
+## 20. Google sign-in: "Access blocked ... has not completed the Google verification process" (403 access_denied)
+The OAuth app is in Testing mode and only listed test users can sign in. In Google Cloud Console open the OAuth consent screen
+(Google Auth Platform, Audience), add your Gmail address under **Test users**, and sign in again from n8n.
+Also enable the Google Calendar API and check the redirect URI matches the one shown in the n8n credential.
+Testing-mode sign-ins expire after 7 days.

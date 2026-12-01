@@ -37,3 +37,9 @@
 - Renaming a nested value (for example `content.parts[0].text`) to a top-level field is the main job of Edit Fields.
 - Field names are case-sensitive (`Voice` is not `text`).
 - See [troubleshooting.md](troubleshooting.md), entry 16.
+
+## Calendar and date handling
+- Give the agent the current date, time and timezone in the System Message, and tell it to use ISO 8601 with the offset.
+- Let the model fill every required field of the tool (Start, End, Summary) with the sparkle, and describe the format.
+- Test and debug from the Executions tab: it shows the real error that the chat reply hides.
+- Retry On Fail protects against temporary model overloads. Avoid preview models for anything you rely on.

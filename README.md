@@ -120,6 +120,22 @@ The same pattern is used in workflows 10 and 11 (mail agent and send mail), 16 a
 
 See [troubleshooting entries 10 and 11](docs/troubleshooting.md).
 
+## Calendar agent: Telegram to Google Calendar (main agent + sub-workflow)
+
+A Telegram bot (text or voice, see workflow 18) that creates, reads, updates and deletes Google Calendar events.
+The main agent calls a second workflow, the calendar agent, as a tool (pattern above). The calendar agent has four Google Calendar tools: `getEvent`, `createEvent`, `updateEvent`, `deleteEvent`.
+
+**What made it work**
+- The sub-workflow trigger defines a `query` input, and the calendar agent's prompt is `{{ $json.query }}`. Its role and rules are in the System Message.
+- The System Message holds `Current date and time: {{ $now }}` and `User timezone: Asia/Dhaka (UTC+06:00)`, so "tomorrow at 3 PM" becomes a real date.
+- `createEvent` needs **Start**, **End** and **Summary** (the title) filled by the model (sparkle on each field). Without them Google creates an empty event.
+- `getEvent` should use **Get Many** (search by date) so the agent can find an event ID before it updates or deletes.
+- Gemini **preview** models are often overloaded ("Service unavailable", "too many requests"). Use `gemini-3.5-flash-lite` and turn on **Retry On Fail** (3 tries, 3000 ms) on the agent.
+- The bot only uses the **published** version of the sub-workflow, so click Publish after every change.
+- Google sign-in "Access blocked, 403 access_denied": add your Gmail address under **Test users** of the OAuth consent screen.
+
+Details and fixes: [troubleshooting entries 17 to 20](docs/troubleshooting.md).
+
 ## Notes
 
 - [Workflow summaries](docs/workflow-summaries.md)
