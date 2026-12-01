@@ -96,6 +96,30 @@ n8n start
 Then open n8n and **Publish** the workflow. Test URLs (`/webhook-test/`) work only while the editor is listening;
 the production URL (`/webhook/`) works after Publish. Older ngrok versions use `--domain=` instead of `--url`.
 
+## Connecting two workflows (sub-workflow as a tool)
+
+The same pattern is used in workflows 10 and 11 (mail agent and send mail), 16 and 17 (Telegram assistant and research agent) and the calendar agent. A main agent calls another workflow as one of its tools.
+
+**In the sub-workflow**
+1. The trigger is **When Executed by Another Workflow**, with **Input data mode** set to *Define using fields below*.
+2. Add one field per input, with lowercase names (for example `query`, or `to`, `subject`, `message`). Type: String.
+3. The sub-workflow's AI Agent reads the input in its prompt, in Expression mode: `{{ $json.query }}`. Role and rules go in **Options, System Message**.
+4. Save and **Publish** the sub-workflow. An unpublished one fails with "Workflow is not active".
+
+**In the main workflow**
+1. Add the **Call n8n Workflow** tool to the main AI Agent and select the sub-workflow.
+2. Click **refresh** in Workflow Inputs so the fields appear, then click the sparkle on each field so the AI fills it.
+3. Write a clear tool **Description** (what it does and when to use it).
+
+**Common mistakes**
+- No input fields defined, so the agent sends one `input` blob and gets "Required at ..." errors.
+- The sub-workflow prompt is fixed text and never reads the incoming field, so the sub-agent gets no request.
+- Field names differ in case between the prompt, the trigger and the tool.
+- The sub-workflow is not published.
+- Testing the sub-workflow by running it directly. It receives no data, so test from the main agent's chat.
+
+See [troubleshooting entries 10 and 11](docs/troubleshooting.md).
+
 ## Notes
 
 - [Workflow summaries](docs/workflow-summaries.md)
