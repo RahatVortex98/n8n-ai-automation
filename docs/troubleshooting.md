@@ -122,3 +122,16 @@ The OAuth app is in Testing mode and only listed test users can sign in. In Goog
 (Google Auth Platform, Audience), add your Gmail address under **Test users**, and sign in again from n8n.
 Also enable the Google Calendar API and check the redirect URI matches the one shown in the n8n credential.
 Testing-mode sign-ins expire after 7 days.
+
+## 21. Calendar agent cannot update or delete events ("can't find the event")
+`getEvent` was set to **Get** (one event by ID), so the agent could not search and never got an event ID for `deleteEvent` or `updateEvent`.
+Fix:
+1. `getEvent`: change Operation to **Get Many**.
+2. Its **After** and **Before** default to `{{ $now }}` and one day or one week ahead, which misses past or later events.
+   Click the sparkle on both so the model sets the range, and describe the format (ISO 8601 with +06:00 offset).
+3. Sub-agent System Message: "To update or delete an event, first call getEvent for that day to find its ID, then use that ID."
+   Also: "Before creating an event, check with getEvent that the same title and time does not already exist."
+4. The sub-agent has no memory of the chat, so tell the main agent (System Message) to always send full details: title, exact date and time.
+5. Publish both workflows. Result: "Delete the event Make a CRM at home tomorrow at 4pm" is deleted.
+Note: Retry On Fail can re-run the agent after a tool already succeeded, which can create duplicate events. The duplicate check in step 3 reduces that.
+Also set Google Calendar's own time zone (Settings, Time zone) to Bangladesh Time, otherwise a 3 PM event looks like 9 AM in a GMT view.
