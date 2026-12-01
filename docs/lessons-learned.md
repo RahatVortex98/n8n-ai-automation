@@ -43,3 +43,8 @@
 - Let the model fill every required field of the tool (Start, End, Summary) with the sparkle, and describe the format.
 - Test and debug from the Executions tab: it shows the real error that the chat reply hides.
 - Retry On Fail protects against temporary model overloads. Avoid preview models for anything you rely on.
+
+## Multi-agent design
+- One main agent plus one sub-workflow per job (calendar, mail, sheets) works better than one agent with every tool.
+- A new sub-workflow always needs its own Call n8n Workflow tool in the main agent, a distinct Description, and a Publish of both workflows.
+- Input field names may differ per sub-workflow, but each tool must match its own target workflow exactly.

@@ -120,6 +120,40 @@ The same pattern is used in workflows 10 and 11 (mail agent and send mail), 16 a
 
 See [troubleshooting entries 10 and 11](docs/troubleshooting.md).
 
+## Architecture: one main agent, one sub-workflow per job
+
+Instead of one huge agent with every tool, the main agent only decides **which specialist to call**. Each job (calendar, mail, sheets, research) is its own sub-workflow with its own small agent, tools, prompt and model.
+
+```
+Telegram (text or voice)
+        |
+   Main agent  (memory, Wikipedia, Hacker News)
+    |-- Calendar tool --> Workflow: calendar agent  (field: query)
+    |-- Mail tool     --> Workflow: mail agent      (field: query2)
+    '-- Sheets tool   --> Workflow: sheets agent    (field: query3)
+```
+
+**Rule: one new sub-workflow means one new "Call n8n Workflow" tool in the main agent.**
+
+For every new sub-workflow:
+1. Trigger **When Executed by Another Workflow** with one String input field (its own name, for example `query3`). The field names can differ between sub-workflows, but each tool must match its own target.
+2. The sub-agent prompt reads that field (`{{ $json.query3 }}`). Role and rules go in the System Message.
+3. Add its tools, turn on Retry On Fail, and **Publish** it.
+4. In the main workflow add a Call n8n Workflow tool, choose the sub-workflow, click refresh in Workflow Inputs, click the sparkle on the field, and write a clear Description.
+5. Add a short rule for it to the main agent's System Message ("for email, call the mail tool with the full request"), then Publish the main workflow.
+
+**Why this works well**
+- Each sub-agent has a short, focused prompt, so it makes fewer mistakes.
+- A failure in one job (for example calendar) does not break the others.
+- Every job can be tested and improved on its own, and reused in other workflows.
+- Risky actions (sending email) get their own safety rule, such as "show the draft and wait for yes".
+
+**Tips**
+- The Descriptions decide which tool the main agent picks, so make them clearly different from each other.
+- Keep the main agent to about 5 or 6 tools. Beyond that, group related jobs or add a router agent.
+- Sub-agents have no memory of the chat, so the main agent must send complete requests (title, exact date and time, recipient, and so on).
+- Always test from the main chat, not by running the sub-workflow directly.
+
 ## Calendar agent: Telegram to Google Calendar (main agent + sub-workflow)
 
 A Telegram bot (text or voice, see workflow 18) that creates, reads, updates and deletes Google Calendar events.
