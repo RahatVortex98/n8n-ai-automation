@@ -139,11 +139,7 @@ Telegram (text or voice)
     '-- call lead agent     --> Ghost - Lead Agent      (field: query4)  name, email, contact number -> Google Sheets
 ```
 
-The real workflow (main agent):
-
-![Ghost main agent](screenshots/19-ghost-main-agent.png)
-
-Importable exports: workflows 19 to 23.
+See the full example below: [Ghost](#ghost-a-multi-agent-ai-assistant-on-telegram-text--voice).
 
 **Rule: one new sub-workflow means one new "Call n8n Workflow" tool in the main agent.**
 
@@ -188,6 +184,52 @@ Why each part matters:
 - **"Only say done after the sub-agent confirms".** Agents otherwise answer "saved!" even when no write tool ran. Put the same rule in every sub-agent: "call the append tool, and only say saved after it succeeds".
 - **Match the tool Description to this list.** The Description on each Call tool and this list should say the same thing.
 - **Publish both.** Publish the sub-workflow first, then the main workflow. Only published versions run for Telegram.
+
+## Ghost: a multi-agent AI assistant on Telegram (text + voice)
+
+**Ghost** is a Telegram bot you can talk to by text or voice. One **main agent** understands the request and hands it to the right **specialist agent**. Each specialist is its own n8n workflow with its own tools. Workflows 19 to 23.
+
+| Agent | Job | Tools |
+|---|---|---|
+| **Main** (19) | Understands text and voice, keeps chat memory, picks the specialist | Simple Memory, Wikipedia, Hacker News, 4 Call n8n Workflow tools |
+| **Calendar** (20) | Create, find, update, delete Google Calendar events | Google Calendar |
+| **Mail** (21) | Read, summarize, send, label Gmail | Gmail |
+| **Store** (22) | Save and look up notes | Google Sheets |
+| **Lead** (23) | Save and look up leads (name, email, contact number) | Google Sheets |
+
+**What you can say**
+- "Meeting with Rahim tomorrow at 3 PM" (voice or text) creates a calendar event.
+- "Summarize my last 3 emails" or "Send a mail to ... saying ..." uses Gmail.
+- "Save a note: ..." adds a row to the notes sheet.
+- "Add lead: name, email, phone" adds a row to the leads sheet.
+
+**Main agent** (Telegram in, text or voice, then the specialists as tools)
+
+![Ghost main agent](screenshots/19-ghost-main-agent.png)
+
+**Calendar agent**
+
+![Ghost calendar agent](screenshots/20-ghost-calendar-agent.png)
+
+**Mail agent**
+
+![Ghost mail agent](screenshots/21-ghost-mail-agent.png)
+
+**Store agent** (notes to Google Sheets)
+
+![Ghost store agent](screenshots/22-ghost-store-agent.png)
+
+**Lead agent** (leads to Google Sheets)
+
+![Ghost lead agent](screenshots/23-ghost-lead-agent.png)
+
+**Why it is built this way**
+- The main agent only decides who should do the job, so its prompt stays short and it picks the right tool more often.
+- A failure in one specialist (for example Google Sheets) does not break the others.
+- Each specialist can be tested, fixed and reused on its own.
+- Adding a new skill means one new workflow plus one new tool in the main agent (see the architecture section above).
+
+**Set it up:** import workflows 19 to 23, replace the placeholders (`REPLACE_WITH_YOUR_CREDENTIAL_ID`, `REPLACE_WITH_SPREADSHEET_ID`, `REPLACE_WITH_WORKFLOW_ID`, `YOUR_CALENDAR_ID@gmail.com`), re-select the sub-workflow in each Call tool, publish the specialists first and the main agent last, then start n8n for webhooks (section above). Problems and fixes are in [docs/troubleshooting.md](docs/troubleshooting.md).
 
 ## Calendar agent: Telegram to Google Calendar (main agent + sub-workflow)
 
