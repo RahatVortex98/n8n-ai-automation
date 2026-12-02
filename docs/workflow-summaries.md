@@ -176,3 +176,24 @@ A specialised "research agent" that the main assistant calls, the multi-agent pa
 **Learned:** both branches must hand the agent the same field name, so each ends with an Edit Fields node that outputs `text` and the agent prompt is just `{{ $json.text }}`.
 Naming the voice field `Voice` instead of `text` caused "No prompt specified" (see [troubleshooting 16](troubleshooting.md)).
 **Risk:** `Gmail_send` can send mail with no approval step. Keep the workflow unpublished when not testing, or tell the agent to show a draft and wait for "yes" before sending.
+
+## 19 to 23 Ghost: one main agent and four sub-agents
+![Ghost main agent](../screenshots/19-ghost-main-agent.png)
+
+**Main agent (19):** Telegram Trigger → Switch (text or voice) → Edit Fields (`text`) → AI Agent with Simple Memory, Wikipedia, Hacker News and four **Call n8n Workflow** tools → Telegram reply. Voice goes through Get a file and Gemini transcribe first (as in workflow 18).
+
+| Workflow | Job | Trigger field | Tools |
+|---|---|---|---|
+| 20 Calendar Agent | create, find, update, delete events | `query` | Google Calendar (getEvent, createEvent, updateEvent, deleteEvent) |
+| 21 Mail Agent | read, summarize, send, label mail | `query2` | Gmail (sendEmail, getEmail, markRead, markUnread, labelEmails) |
+| 22 Store Agent | save and find notes | `query3` | Google Sheets (savePost = append, get rows) |
+| 23 Lead Agent | save and find leads | `query4` | Google Sheets (addLead = append, getLead = read) |
+
+![Calendar agent](../screenshots/20-ghost-calendar-agent.png)
+![Mail agent](../screenshots/21-ghost-mail-agent.png)
+![Store agent](../screenshots/22-ghost-store-agent.png)
+![Lead agent](../screenshots/23-ghost-lead-agent.png)
+
+**Learned:** each sub-agent has a short prompt and its own tools; the main agent only chooses who to call. Sub-agents have no chat memory, so the main agent sends complete requests. See the README section "The main agent must know every sub-agent".
+**To import:** replace every `REPLACE_WITH_YOUR_CREDENTIAL_ID`, `REPLACE_WITH_SPREADSHEET_ID`, `REPLACE_WITH_WORKFLOW_ID` and `YOUR_CALENDAR_ID@gmail.com`, then re-select the sub-workflow in each Call tool and publish the sub-workflows before the main one.
+**Known leftovers in these exports:** the main agent has an unused **Basic LLM Chain** (a "roast" experiment) after the AI Agent; the Calendar agent carries a Call tool for the mail agent and the Mail agent one for the store agent (both unnecessary and risky because they let one sub-agent trigger another).

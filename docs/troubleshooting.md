@@ -135,3 +135,15 @@ Fix:
 5. Publish both workflows. Result: "Delete the event Make a CRM at home tomorrow at 4pm" is deleted.
 Note: Retry On Fail can re-run the agent after a tool already succeeded, which can create duplicate events. The duplicate check in step 3 reduces that.
 Also set Google Calendar's own time zone (Settings, Time zone) to Bangladesh Time, otherwise a 3 PM event looks like 9 AM in a GMT view.
+
+## 22. Bot says "saved" but nothing is in the sheet
+The Store agent only had a Google Sheets **Get Row(s)** (read) tool, so it could not write. The model still answered "saved!".
+Fix: add an **Append Row** tool with the sparkle on every column, and add a System Message rule: "Call the append tool to save anything. Only say saved after it succeeds. If it fails, say so." Always check the sheet, not just the chat reply.
+
+## 23. Google Sheets "Document" dropdown is empty or says "Google Drive API has not been used in project ..."
+The "From list" picker uses the Google **Drive** API. Enable Google Drive API (and Google Sheets API) in the same Google Cloud project as the OAuth client, wait a few minutes and reconnect the credential.
+Workaround without Drive: set Document to **By URL** and paste the spreadsheet link, and set Sheet to a fixed name. Do not leave Sheet as "Defined automatically by the model" (the model guesses the tab name and fails).
+
+## 24. The main agent sends a request to the wrong sub-agent
+"Save this to the store agent" was answered "sent to the store agent via email" because the main agent had no list of what each sub-agent does and the mail agent matched the word "send".
+Fix: add an "Agents you can use" list to the main System Message (one line per sub-agent, with boundaries), write clear Descriptions on every Call tool, and tell the mail agent to be used only when the user says email or mail.

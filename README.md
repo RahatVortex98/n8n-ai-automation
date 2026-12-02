@@ -26,6 +26,11 @@ Backend developer (Laravel / Django) adding AI automation, RAG and agents to the
 | 16 | [Telegram AI assistant](workflows/16-telegram-ai-assistant.json) | Telegram bot answered by a Gemini agent with memory; calls workflow 17 as a research tool | Telegram Trigger, AI Agent, Simple Memory, Call n8n Workflow tool, Telegram send |
 | 17 | [Telegram research sub-workflow](workflows/17-telegram-research-sub-workflow.json) | Research agent with Wikipedia, Hacker News and SerpApi Google search | Execute Workflow trigger, AI Agent, Wikipedia, Hacker News, SerpApi |
 | 18 | [Telegram text and voice assistant](workflows/18-telegram-text-and-voice-assistant.json) | Telegram bot that understands typed and voice messages, reads and sends Gmail | Telegram Trigger, Switch, Get a file, Gemini transcribe, Edit Fields, AI Agent, Simple Memory, Gmail tools |
+| 19 | [Ghost - Main Agent](workflows/19-ghost-main-agent.json) | Telegram text and voice bot that routes each request to a specialist sub-agent (calendar, mail, store, lead) | Telegram Trigger, Switch, Gemini transcribe, Edit Fields, AI Agent, Simple Memory, Call n8n Workflow tools |
+| 20 | [Ghost - Calendar Agent](workflows/20-ghost-calendar-agent.json) | Sub-agent that creates, finds, updates and deletes Google Calendar events | Execute Workflow trigger, AI Agent, Google Calendar tools |
+| 21 | [Ghost - Mail Agent](workflows/21-ghost-mail-agent.json) | Sub-agent that reads, summarizes, sends, labels and marks Gmail messages | Execute Workflow trigger, AI Agent, Gmail tools |
+| 22 | [Ghost - Store Agent](workflows/22-ghost-store-agent.json) | Sub-agent that saves and looks up notes in a Google Sheet | Execute Workflow trigger, AI Agent, Google Sheets tools (append, get rows) |
+| 23 | [Ghost - Lead Agent](workflows/23-ghost-lead-agent.json) | Sub-agent that saves and looks up leads (name, email, contact number) in a Google Sheet | Execute Workflow trigger, AI Agent, Google Sheets tools (append, get rows) |
 
 Exported JSON files live in [`workflows/`](workflows/). Personal IDs and emails are replaced with `YOUR_...` placeholders; add your own after importing.
 
@@ -133,6 +138,12 @@ Telegram (text or voice)
     |-- call store agent    --> Ghost - Store Agent     (field: query3)  notes -> Google Sheets
     '-- call lead agent     --> Ghost - Lead Agent      (field: query4)  name, email, contact number -> Google Sheets
 ```
+
+The real workflow (main agent):
+
+![Ghost main agent](screenshots/19-ghost-main-agent.png)
+
+Importable exports: workflows 19 to 23.
 
 **Rule: one new sub-workflow means one new "Call n8n Workflow" tool in the main agent.**
 
