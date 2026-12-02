@@ -48,3 +48,7 @@
 - One main agent plus one sub-workflow per job (calendar, mail, sheets) works better than one agent with every tool.
 - A new sub-workflow always needs its own Call n8n Workflow tool in the main agent, a distinct Description, and a Publish of both workflows.
 - Input field names may differ per sub-workflow, but each tool must match its own target workflow exactly.
+- The main agent's System Message must list **every sub-agent and what it is for**. Without it the model guesses (a "save this" request was once sent to the mail agent and emailed). Keep boundaries explicit where two agents look alike (notes vs leads, both write to Google Sheets).
+- An agent will say "saved!" even if no write tool ran. In every agent that writes data, add the rule: call the tool, and only say it worked after the tool succeeds. Check the actual sheet or inbox, not only the chat reply.
+- A Google Sheets **read** tool cannot save anything. Saving needs an **Append Row** tool, with the sparkle on each column.
+- Google's document dropdown needs the Drive API. If it is empty, paste the spreadsheet URL instead (By URL) and use a fixed sheet name, not a model-guessed one.

@@ -127,10 +127,11 @@ Instead of one huge agent with every tool, the main agent only decides **which s
 ```
 Telegram (text or voice)
         |
-   Main agent  (memory, Wikipedia, Hacker News)
-    |-- Calendar tool --> Workflow: calendar agent  (field: query)
-    |-- Mail tool     --> Workflow: mail agent      (field: query2)
-    '-- Sheets tool   --> Workflow: sheets agent    (field: query3)
+   Ghost - Main Agent  (memory, Wikipedia, Hacker News)
+    |-- call calendar agent --> Ghost - Calendar Agent  (field: query)
+    |-- call mail agent     --> Ghost - Mail Agent      (field: query2)
+    |-- call store agent    --> Ghost - Store Agent     (field: query3)  notes -> Google Sheets
+    '-- call lead agent     --> Ghost - Lead Agent      (field: query4)  name, email, contact number -> Google Sheets
 ```
 
 **Rule: one new sub-workflow means one new "Call n8n Workflow" tool in the main agent.**
@@ -153,6 +154,29 @@ For every new sub-workflow:
 - Keep the main agent to about 5 or 6 tools. Beyond that, group related jobs or add a router agent.
 - Sub-agents have no memory of the chat, so the main agent must send complete requests (title, exact date and time, recipient, and so on).
 - Always test from the main chat, not by running the sub-workflow directly.
+
+## The main agent must know every sub-agent
+
+Adding the tool is not enough. The main agent only picks the right sub-agent if its **System Message lists all of them**. Without this list the bot guessed: it once sent a "save this" request to the **mail** agent and emailed it.
+
+Add a section like this to the main agent's System Message and update it every time you add a sub-agent:
+
+```
+# Agents you can use
+You are the main agent. You have these sub-agents as tools. Pick exactly one by the job:
+1. call calendar agent: create, find, update or delete calendar events.
+2. call mail agent: read, summarize, draft or send emails. Only when I say email or mail.
+3. call store agent: save or find notes and general information (not people).
+4. call lead agent: save or look up leads, meaning a person's name, email and contact number.
+Rules: send each sub-agent the complete request with all details, because they have no memory of this chat. Never use the mail agent to save data. Only say a job is done after the sub-agent confirms success. If it fails, tell me it failed.
+```
+
+Why each part matters:
+- **One line per agent with a clear boundary.** Store (notes) and Lead (people) both write to Google Sheets, so the boundary must be explicit or the model mixes them up.
+- **"Only when I say email or mail".** Stops the mail agent from being used for anything that just sounds like sending.
+- **"Only say done after the sub-agent confirms".** Agents otherwise answer "saved!" even when no write tool ran. Put the same rule in every sub-agent: "call the append tool, and only say saved after it succeeds".
+- **Match the tool Description to this list.** The Description on each Call tool and this list should say the same thing.
+- **Publish both.** Publish the sub-workflow first, then the main workflow. Only published versions run for Telegram.
 
 ## Calendar agent: Telegram to Google Calendar (main agent + sub-workflow)
 
