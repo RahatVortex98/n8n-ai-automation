@@ -31,6 +31,8 @@ Backend developer (Laravel / Django) adding AI automation, RAG and agents to the
 | 21 | [Ghost - Mail Agent](workflows/21-ghost-mail-agent.json) | Sub-agent that reads, summarizes, sends, labels and marks Gmail messages | Execute Workflow trigger, AI Agent, Gmail tools |
 | 22 | [Ghost - Store Agent](workflows/22-ghost-store-agent.json) | Sub-agent that saves and looks up notes in a Google Sheet | Execute Workflow trigger, AI Agent, Google Sheets tools (append, get rows) |
 | 23 | [Ghost - Lead Agent](workflows/23-ghost-lead-agent.json) | Sub-agent that saves and looks up leads (name, email, contact number) in a Google Sheet | Execute Workflow trigger, AI Agent, Google Sheets tools (append, get rows) |
+| 24 | [Stock news webhook to Sheets](workflows/24-stock-news-webhook-to-sheets.json) | Webhook (POST) receives a ticker and price from Flowise, appends a row to a Google Sheet | Webhook, Google Sheets |
+| 25 | [Flowise: Stock news finder](workflows/25-flowise-stock-news-finder-agentflow.json) | Flowise multi-agent flow: Supervisor, Research_Agent (SerpAPI) and Sheets_Agent (custom tool that calls workflow 24) on Gemini | Flowise, Gemini, SerpAPI, Custom Tool |
 
 Exported JSON files live in [`workflows/`](workflows/). Personal IDs and emails are replaced with `YOUR_...` placeholders; add your own after importing.
 
@@ -247,6 +249,15 @@ The main agent calls a second workflow, the calendar agent, as a tool (pattern a
 
 Details and fixes: [troubleshooting entries 17 to 20](docs/troubleshooting.md).
 
+## Flowise: Stock news finder (Supervisor + workers, calls n8n)
+
+A Flowise multi-agent flow on Gemini. The **Supervisor** calls **Research_Agent** (SerpAPI) once for the ticker, price and news, then **Sheets_Agent** once, which calls a Flowise Custom Tool that POSTs to an n8n webhook ([workflow 24](workflows/24-stock-news-webhook-to-sheets.json)) that appends a row to Google Sheets.
+
+![Flowise flow](screenshots/25-flowise-stock-news-finder.png)
+![n8n webhook workflow](screenshots/24-stock-news-webhook-to-sheets.png)
+
+Setup, the Custom Tool code and the problems I hit: [docs/flowise-stock-news-finder.md](docs/flowise-stock-news-finder.md)
+
 ## Notes
 
 - [Workflow summaries](docs/workflow-summaries.md)
@@ -256,6 +267,7 @@ Details and fixes: [troubleshooting entries 17 to 20](docs/troubleshooting.md).
 - [Lessons learned](docs/lessons-learned.md)
 - [ngrok: hosting a local n8n for WhatsApp webhooks](docs/ngrok-local-webhooks.md)
 - [WhatsApp credentials: Meta app setup](docs/whatsapp-credentials.md)
+- [Flowise stock news finder](docs/flowise-stock-news-finder.md)
 
 ## Roadmap
 
