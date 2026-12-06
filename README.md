@@ -33,6 +33,8 @@ Backend developer (Laravel / Django) adding AI automation, RAG and agents to the
 | 23 | [Ghost - Lead Agent](workflows/23-ghost-lead-agent.json) | Sub-agent that saves and looks up leads (name, email, contact number) in a Google Sheet | Execute Workflow trigger, AI Agent, Google Sheets tools (append, get rows) |
 | 24 | [Stock news webhook to Sheets](workflows/24-stock-news-webhook-to-sheets.json) | Webhook (POST) receives a ticker and price from Flowise, appends a row to a Google Sheet | Webhook, Google Sheets |
 | 25 | [Flowise: Stock news finder](workflows/25-flowise-stock-news-finder-agentflow.json) | Flowise multi-agent flow: Supervisor, Research_Agent (SerpAPI) and Sheets_Agent (custom tool that calls workflow 24) on Gemini | Flowise, Gemini, SerpAPI, Custom Tool |
+| 26 | [MCP server (n8n tools)](workflows/26-mcp-server-n8n-tools.json) | MCP Server Trigger that exposes tools: Gmail send, Google Sheets (read, append), Google Calendar (create, get), Calculator | MCP Server Trigger, Gmail, Sheets, Calendar |
+| 27 | [MCP client chatbot](workflows/27-mcp-client-chatbot.json) | Chat trigger, AI Agent (Gemini) that gets its tools from the MCP server in workflow 26 through an MCP Client Tool node | Chat trigger, AI Agent, Gemini, MCP Client Tool |
 
 Exported JSON files live in [`workflows/`](workflows/). Personal IDs and emails are replaced with `YOUR_...` placeholders; add your own after importing.
 
@@ -258,6 +260,15 @@ A Flowise multi-agent flow on Gemini. The **Supervisor** calls **Research_Agent*
 
 Setup, the Custom Tool code and the problems I hit: [docs/flowise-stock-news-finder.md](docs/flowise-stock-news-finder.md)
 
+## MCP: one tool server, many clients
+
+Workflow 26 is an **MCP server**: the tools live in one workflow behind an MCP Server Trigger. Workflow 27 is an **MCP client**: its agent discovers and uses those tools. The same server also works from Claude Desktop (added as a custom connector), so the tools are built once and reused.
+
+![MCP server](screenshots/26-mcp-server-n8n-tools.png)
+![MCP client](screenshots/27-mcp-client-chatbot.png)
+
+Setup and lessons: [docs/mcp-n8n.md](docs/mcp-n8n.md)
+
 ## Notes
 
 - [Workflow summaries](docs/workflow-summaries.md)
@@ -268,6 +279,7 @@ Setup, the Custom Tool code and the problems I hit: [docs/flowise-stock-news-fin
 - [ngrok: hosting a local n8n for WhatsApp webhooks](docs/ngrok-local-webhooks.md)
 - [WhatsApp credentials: Meta app setup](docs/whatsapp-credentials.md)
 - [Flowise stock news finder](docs/flowise-stock-news-finder.md)
+- [MCP with n8n (server, client, Claude Desktop)](docs/mcp-n8n.md)
 
 ## Roadmap
 
