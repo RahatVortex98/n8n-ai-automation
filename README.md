@@ -281,6 +281,7 @@ Setup and lessons: [docs/mcp-n8n.md](docs/mcp-n8n.md)
 - [Flowise stock news finder](docs/flowise-stock-news-finder.md)
 - [MCP with n8n (server, client, Claude Desktop)](docs/mcp-n8n.md)
 - [Bikrify FAQ (knowledge base for the RAG lead bot)](knowledge/bikrify-faq.md)
+- [Bikrify chatbot guide: Supabase, Postgres, n8n and website integration](docs/bikrify-supabase-postgres-guide.md)
 
 ## Roadmap
 
