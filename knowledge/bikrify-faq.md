@@ -81,6 +81,10 @@ A: Yes. You can contact us if you have questions or need changes.
 
 ---
 
+**Q: Do you have any contact number?**
+A: Yes, of course +880 181000000 also What's App: +880 181000000.
+
+---
 ## Other products
 
 **Q: Does Bikrify build other software?**
