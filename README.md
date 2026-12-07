@@ -72,6 +72,36 @@ flowchart LR
   end
 ```
 
+## Bikrify: RAG lead-generation chatbot (Supabase + n8n)
+
+A website chatbot for my business, **Bikrify**. It answers visitor questions from a FAQ stored in Postgres (pgvector on Supabase), remembers the chat, and saves leads (name, phone, email, interest) to Google Sheets.
+
+```mermaid
+flowchart LR
+    GH[FAQ file on GitHub] -->|download| W1[Workflow 1: load FAQ]
+    W1 -->|embed and write| DB[(Supabase Postgres<br/>bikrify_faq<br/>n8n_chat_histories)]
+    V[Website visitor] <-->|question and reply| W2[Workflow 2: AI Agent]
+    W2 <-->|search FAQ, save chat| DB
+    W2 -->|addLead tool| GS[Google Sheet]
+    W1 -.-> GM[Gemini]
+    W2 <-.-> GM
+```
+
+| Part | Setup |
+|------|-------|
+| Knowledge | [`knowledge/bikrify-faq.md`](knowledge/bikrify-faq.md), split on `---`, one chunk per Q&A |
+| Workflow 1 (load FAQ) | HTTP Request (GitHub raw), Default Data Loader, Character Text Splitter, Gemini embeddings, Postgres PGVector Store (Insert) |
+| Workflow 2 (chatbot) | Chat Trigger, AI Agent (Gemini), Postgres Chat Memory, PGVector tool (Retrieve As Tool), Google Sheets `addLead` tool |
+| Database | Supabase Free, `vector` extension on, Session pooler connection (IPv4) for n8n |
+
+Lessons from building it:
+- A loader set to Binary writes **nothing** and still shows green. Use JSON with `{{ $json.data }}`.
+- Running workflow 1 twice doubles the rows. Run `truncate table public.bikrify_faq;` first.
+- Without a FAQ tool and a strict system message the agent invents answers. Force a FAQ search first.
+- Call `addLead` once per person, or the sheet fills with duplicates.
+
+Full guide (Supabase setup, connection modes, Postgres and pgvector, adding the bot to any website or software, VPS, security, troubleshooting): [docs/bikrify-supabase-postgres-guide.md](docs/bikrify-supabase-postgres-guide.md)
+
 ## Stack
 
 n8n (self-hosted, local), Google Gemini (chat and embeddings), OpenAI, Ollama, Pinecone (vector DB),
