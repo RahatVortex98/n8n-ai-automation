@@ -4,6 +4,8 @@ My hands-on workflows and notes from the Udemy course
 **"AI Automation: Build LLM Apps & AI Agents with n8n & APIs"**.
 Backend developer (Laravel / Django) adding AI automation, RAG and agents to the toolbox.
 
+🎓 Course completed Dec 2026: [Certificate of Completion](https://ude.my/UC-248164f3-8b5a-43c1-9799-7434824f2fe3) (Udemy, 14.5 hours).
+
 ## Workflows
 
 | # | Workflow | Flow | Tools |
