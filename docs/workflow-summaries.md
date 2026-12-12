@@ -197,3 +197,11 @@ Naming the voice field `Voice` instead of `text` caused "No prompt specified" (s
 **Learned:** each sub-agent has a short prompt and its own tools; the main agent only chooses who to call. Sub-agents have no chat memory, so the main agent sends complete requests. See the README section "The main agent must know every sub-agent".
 **To import:** replace every `REPLACE_WITH_YOUR_CREDENTIAL_ID`, `REPLACE_WITH_SPREADSHEET_ID`, `REPLACE_WITH_WORKFLOW_ID` and `YOUR_CALENDAR_ID@gmail.com`, then re-select the sub-workflow in each Call tool and publish the sub-workflows before the main one.
 **Known leftovers in these exports:** the main agent has an unused **Basic LLM Chain** (a "roast" experiment) after the AI Agent; the Calendar agent carries a Call tool for the mail agent and the Mail agent one for the store agent (both unnecessary and risky because they let one sub-agent trigger another).
+
+## 28 Bikrify Support Bot: Telegram + Facebook Messenger
+![Bikrify Support Bot](../screenshots/28-bikrify-support-bot-telegram-facebook.png)
+
+**Flow:** Telegram Trigger or Facebook webhook (POST `fb_bot`) → Edit Fields (`channel`, `user_id`, `text`) → AI Agent (Gemini, Groq fallback, Postgres memory keyed `channel:user_id`, pgvector FAQ tool, `save_lead` tool) → If (`isExecuted` on the Telegram Normalize node) → Telegram reply or Graph API reply.
+**Lead chain:** `save_lead` calls the same workflow through an Execute Workflow Trigger → Google Sheets append → If (email contains `@`) → Gmail to customer → Gmail to owner → returns `saved`.
+**Learned:** one shared agent needs one shared input shape; Meta verification needs a **published** workflow; skip echo events or the bot answers itself; roles for an app owned by a business are added in Business settings.
+**Full guide:** [bikrify-support-bot-telegram-facebook.md](bikrify-support-bot-telegram-facebook.md)

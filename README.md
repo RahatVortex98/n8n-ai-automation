@@ -37,6 +37,7 @@ Backend developer (Laravel / Django) adding AI automation, RAG and agents to the
 | 25 | [Flowise: Stock news finder](workflows/25-flowise-stock-news-finder-agentflow.json) | Flowise multi-agent flow: Supervisor, Research_Agent (SerpAPI) and Sheets_Agent (custom tool that calls workflow 24) on Gemini | Flowise, Gemini, SerpAPI, Custom Tool |
 | 26 | [MCP server (n8n tools)](workflows/26-mcp-server-n8n-tools.json) | MCP Server Trigger that exposes tools: Gmail send, Google Sheets (read, append), Google Calendar (create, get), Calculator | MCP Server Trigger, Gmail, Sheets, Calendar |
 | 27 | [MCP client chatbot](workflows/27-mcp-client-chatbot.json) | Chat trigger, AI Agent (Gemini) that gets its tools from the MCP server in workflow 26 through an MCP Client Tool node | Chat trigger, AI Agent, Gemini, MCP Client Tool |
+| 28 | [Bikrify Support Bot: Telegram + Facebook](workflows/28-bikrify-support-bot-telegram-facebook.json) | One AI agent (Gemini + Groq fallback, FAQ vector search, memory) answers customers on Telegram and a Facebook Page; saves leads to Sheets and emails the customer and owner | Telegram Trigger, Webhook (Meta), Edit Fields, If, AI Agent, PGVector tool, Postgres memory, Call n8n Workflow tool, Google Sheets, Gmail, HTTP Request (Graph API) |
 
 Exported JSON files live in [`workflows/`](workflows/). Personal IDs and emails are replaced with `YOUR_...` placeholders; add your own after importing.
 
@@ -103,6 +104,22 @@ Lessons from building it:
 - Call `addLead` once per person, or the sheet fills with duplicates.
 
 Full guide (Supabase setup, connection modes, Postgres and pgvector, adding the bot to any website or software, VPS, security, troubleshooting): [docs/bikrify-supabase-postgres-guide.md](docs/bikrify-supabase-postgres-guide.md)
+
+## Bikrify Support Bot: one AI agent on Telegram and a Facebook Page
+
+![Bikrify Support Bot](screenshots/28-bikrify-support-bot-telegram-facebook.png)
+
+The Bikrify FAQ bot from the section above, now answering on **Telegram** and **Facebook Messenger** with the same agent. Each door turns its message into `channel`, `user_id`, `text`; the agent replies and a router sends the answer back to the right door. New leads go to a Google Sheet and trigger a thank-you email to the customer and an alert to the owner.
+
+| Chain | What it does |
+|---|---|
+| 1 FAQ loader | Drive file changed, download, split on `---`, embed, store in pgvector |
+| 2 Chat brain | Agent with FAQ tool, per-chat memory, `save_lead` tool, Gemini with Groq fallback |
+| 3 Save lead + emails | Sheet append, `@` check, Gmail to customer and owner |
+| 4 Facebook verify | The Meta webhook handshake (GET) |
+| 5 Facebook messages | Real messages (POST), echo filter, normalize, send reply through the Graph API |
+
+Step by step (Telegram bot, Meta app, webhook verification, Page token, tester roles, going public, every error I hit): [docs/bikrify-support-bot-telegram-facebook.md](docs/bikrify-support-bot-telegram-facebook.md)
 
 ## Stack
 
@@ -314,6 +331,7 @@ Setup and lessons: [docs/mcp-n8n.md](docs/mcp-n8n.md)
 - [MCP with n8n (server, client, Claude Desktop)](docs/mcp-n8n.md)
 - [Bikrify FAQ (knowledge base for the RAG lead bot)](knowledge/bikrify-faq.md)
 - [Bikrify chatbot guide: Supabase, Postgres, n8n and website integration](docs/bikrify-supabase-postgres-guide.md)
+- [Bikrify Support Bot on Telegram and Facebook Messenger (Meta setup, step by step)](docs/bikrify-support-bot-telegram-facebook.md)
 
 ## Roadmap
 

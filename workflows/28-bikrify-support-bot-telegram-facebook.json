@@ -1,0 +1,1419 @@
+{
+  "name": "Bikrify Support Bot",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## CHAIN 4 - FACEBOOK VERIFY (the handshake)\nRuns only when you press **Verify and save** in Meta. It never handles customer messages (that is chain 5).\n**1. Webhook** receives Meta's test call (GET) carrying a secret word (hub.verify_token) and a random number (hub.challenge)\n**2. If** checks: is the secret word equal to YOUR_VERIFY_TOKEN?\n**3a. Respond to Webhook** (true) sends back only the random number, so Meta knows the URL is ours\n**3b. Respond to Webhook1** (false) sends an empty answer, so Meta refuses a stranger\nURL: https://YOUR-DOMAIN.ngrok-free.dev/webhook/fb_bot",
+        "height": 420,
+        "width": 1000,
+        "color": 2
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -896,
+        544
+      ],
+      "id": "c7a078ef-7819-4d9a-9ed1-d13b04056198",
+      "name": "Note: Chain 4 Verify"
+    },
+    {
+      "parameters": {
+        "content": "## CHAIN 5 - FACEBOOK MESSAGES\nThe real message door. Chain 4 only proves the URL is yours; this chain handles customers.\n**1. FB: Message Hook** receives the message from Meta (POST, same address as chain 4)\n**2. FB: Skip Echo** ignores read receipts and the bot's own copies\n**3. FB: Normalize** turns Facebook's data into channel / user_id / text\n**4.** goes into **Bikrify Support Agent** (chain 2), the same brain as Telegram\n**5. FB: Send Reply** (in chain 2 area) sends the answer back through Facebook",
+        "height": 520,
+        "width": 1400,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -928,
+        1024
+      ],
+      "id": "ce5fc5da-3521-49f8-8e1d-6f0d0e88b9a3",
+      "name": "Note: Chain 5 Facebook"
+    },
+    {
+      "parameters": {
+        "content": "## CHAIN 1 - FAQ LOADER\nRuns by itself when the FAQ doc changes. Goal: keep the bot's knowledge up to date.\n**1. FAQ: File Changed** checks Google Drive every minute for edits to Bikrify-FAQ.md\n**2. FAQ: Download Doc** downloads it as plain text\n**3. FAQ: Save to Vector DB** saves every chunk into Postgres table bikrify_faq\nHelpers: **FAQ: Split by ---** cuts one chunk per question, **FAQ: Text Loader** feeds the text, **Embeddings Google Gemini** turns text into numbers so it can be searched.",
+        "height": 780,
+        "width": 1000,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -784,
+        -256
+      ],
+      "id": "d89a6ec4-7421-4f40-a6e1-a04e3961ec41",
+      "name": "Note: Chain 1 FAQ"
+    },
+    {
+      "parameters": {
+        "content": "## CHAIN 2 - CHAT BRAIN (shared by Telegram and Facebook)\nRuns on every customer message from any door.\n**1. Telegram: Customer Message** receives it, **Telegram: Normalize** turns it into channel / user_id / text (Facebook's door, chain 5, does the same)  ->  **2. Bikrify Support Agent** (the AI) decides what to do  ->  **3. Reply Channel?** checks which door the message came from  ->  **Telegram: Send Reply** or **FB: Send Reply**.\nAgent helpers: **Agent Brain (Gemini)** main model, **Fall Back Brain** (Groq) if Gemini is rate-limited, **Agent Memory (per chat)** remembers each conversation (key = channel:user_id), **Tool: Search FAQ** answers from Chain 1's data, **Tool: Save Lead** starts Chain 3. **Add Leads** is the old tool, switched off.",
+        "height": 820,
+        "width": 1400,
+        "color": 6
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        320,
+        -256
+      ],
+      "id": "6859d518-144b-470a-b363-d90994ccbe79",
+      "name": "Note: Chain 2 Chat"
+    },
+    {
+      "parameters": {
+        "content": "## CHAIN 3 - SAVE LEAD + EMAILS\nNo trigger of its own: started by **Tool: Save Lead** in Chain 2.\n**1. Lead Start** receives name, phone, email, inquiry  ->  **2. Sheet: Save Lead** adds a row in the Leads sheet  ->  **3. Check: Has Mail** looks for '@' in the email.\nTrue: **4. Email: Customer** (thank-you mail from Gmail account 2) then **Email: Owner**. False: skips the customer mail and goes straight to **Email: Owner**.\nLast: **Lead: Return** sends 'saved' back to the agent so it can tell the customer.",
+        "height": 480,
+        "width": 1400,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1824,
+        -256
+      ],
+      "id": "fa3febe7-c468-4338-ab2b-69e81b93d905",
+      "name": "Note: Chain 3 Leads"
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "triggerOn": "specificFile",
+        "fileToWatch": {
+          "__rl": true,
+          "value": "YOUR_FAQ_FILE_ID",
+          "mode": "list",
+          "cachedResultName": "Bikrify-FAQ.md",
+          "cachedResultUrl": "https://docs.google.com/document/d/YOUR_FAQ_FILE_ID/edit"
+        }
+      },
+      "type": "n8n-nodes-base.googleDriveTrigger",
+      "typeVersion": 1,
+      "position": [
+        -688,
+        160
+      ],
+      "id": "5b89fd5d-8af4-4b24-ba38-f2da34efbc00",
+      "name": "FAQ: File Changed",
+      "notesInFlow": true,
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "Google Drive account"
+        }
+      },
+      "notes": "Watches Drive: FAQ file edited?"
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "YOUR_FAQ_FILE_ID",
+          "mode": "list",
+          "cachedResultName": "Bikrify-FAQ.md",
+          "cachedResultUrl": "https://docs.google.com/document/d/YOUR_FAQ_FILE_ID/edit"
+        },
+        "options": {
+          "googleFileConversion": {
+            "conversion": {
+              "docsToFormat": "text/plain"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        -464,
+        160
+      ],
+      "id": "940da2a7-c49b-4188-80e8-7894fa63db0f",
+      "name": "FAQ: Download Doc",
+      "notesInFlow": true,
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "Google Drive account"
+        }
+      },
+      "notes": "Downloads the FAQ as plain text"
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "tableName": "bikrify_faq",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePGVector",
+      "typeVersion": 1.3,
+      "position": [
+        -208,
+        -48
+      ],
+      "id": "d0f8c3cc-5732-4c1e-9f17-3f5fcc032a19",
+      "name": "FAQ: Save to Vector DB",
+      "notesInFlow": true,
+      "credentials": {
+        "postgres": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "Postgres account 2"
+        }
+      },
+      "notes": "Stores FAQ chunks in Postgres"
+    },
+    {
+      "parameters": {
+        "dataType": "binary",
+        "loader": "textLoader",
+        "textSplittingMode": "custom",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        -112,
+        192
+      ],
+      "id": "07e28583-9729-461b-991a-fa9a76181e9a",
+      "name": "FAQ: Text Loader",
+      "notesInFlow": true,
+      "notes": "Feeds the text to the splitter"
+    },
+    {
+      "parameters": {
+        "separator": "---"
+      },
+      "type": "@n8n/n8n-nodes-langchain.textSplitterCharacterTextSplitter",
+      "typeVersion": 1,
+      "position": [
+        -32,
+        400
+      ],
+      "id": "adad5a05-ce22-450e-acfe-c84be2d3e7d0",
+      "name": "FAQ: Split by ---",
+      "notesInFlow": true,
+      "notes": "One chunk per Q&A (split on ---)"
+    },
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        416,
+        32
+      ],
+      "id": "3019cde6-8543-4827-94cf-664e70b2512d",
+      "name": "Telegram: Customer Message",
+      "webhookId": "0717b5c1-d1d3-4523-a507-fb8f22740128",
+      "notesInFlow": true,
+      "credentials": {
+        "telegramApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "Telegram account 3"
+        }
+      },
+      "notes": "Receives the customer message"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.text }}",
+        "needsFallback": true,
+        "options": {
+          "systemMessage": "=You are the Bikrify assistant. For every question about Bikrify, ALWAYS search the FAQ tool first and answer only from what it returns. If the answer is not there, say you don't have that information and you must ask for the person's name ,email ,phone number . Never guess. Keep replies short and friendly.\n\n\nReply in plain text only. Do not use markdown, asterisks, underscores, bullet symbols or HTML tags. Use short sentences and line breaks.\n\n\n# Things you must do:\n\n- Always ask for name, email ,phone number of the customer.\n\n# Tools:\n\n## save_lead\nCall save_lead ONCE, only after you have all four: customer name, phone number, email, and what they ask about (inquiry). If one is missing, ask for it first. After it returns, tell the customer we saved their details and will contact them soon.\n\nNever promise trials, prices, discounts or login details unless the FAQ says so."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        832,
+        32
+      ],
+      "id": "d0101b08-2995-4d2f-8b2f-499016ef8d63",
+      "name": "Bikrify Support Agent",
+      "notesInFlow": true,
+      "notes": "The AI brain: decides and replies"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        640,
+        272
+      ],
+      "id": "2a0ec4b0-1382-45cc-b53c-8b4275f28bf0",
+      "name": "Agent Brain (Gemini)",
+      "notesInFlow": true,
+      "credentials": {
+        "googlePalmApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      },
+      "notes": "Main AI model"
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.channel }}:{{ $json.user_id }}",
+        "tableName": "n8n_faq"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryPostgresChat",
+      "typeVersion": 1.4,
+      "position": [
+        896,
+        272
+      ],
+      "id": "74471e83-86a7-47d4-8141-f763f8bbf594",
+      "name": "Agent Memory (per chat)",
+      "notesInFlow": true,
+      "credentials": {
+        "postgres": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "Postgres account 2"
+        }
+      },
+      "notes": "Remembers this chat"
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "Search the Bikrify FAQ for any question about Bikrify: services, pricing, hours, contact.",
+        "tableName": "bikrify_faq",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePGVector",
+      "typeVersion": 1.3,
+      "position": [
+        1024,
+        272
+      ],
+      "id": "f591ed45-a43c-4553-a06c-f4011ec53f84",
+      "name": "Tool: Search FAQ",
+      "notesInFlow": true,
+      "credentials": {
+        "postgres": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "Postgres account 2"
+        }
+      },
+      "notes": "Agent looks up answers here"
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        960,
+        448
+      ],
+      "id": "67a501ab-95ba-48d6-8945-bcc72af0398c",
+      "name": "Tool: Search Embeddings",
+      "notesInFlow": true,
+      "credentials": {
+        "googlePalmApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      },
+      "notes": "Makes numbers for the FAQ search"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram: Customer Message').item.json.message.chat.id }}",
+        "text": "={{ $json.output }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1520,
+        32
+      ],
+      "id": "291ed18f-8d23-4207-9e3a-3e1c555cd68c",
+      "name": "Telegram: Send Reply",
+      "webhookId": "7fdd8f00-cbf2-48e1-ac2b-c825bf935cc4",
+      "notesInFlow": true,
+      "credentials": {
+        "telegramApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "Telegram account 3"
+        }
+      },
+      "notes": "Sends the AI answer to customer"
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        -240,
+        192
+      ],
+      "id": "f2bd29b8-3f08-43a1-b5fd-5532f71ef11c",
+      "name": "Embeddings Google Gemini",
+      "notesInFlow": true,
+      "credentials": {
+        "googlePalmApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      },
+      "notes": "Turns text into numbers (search)"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-120b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        768,
+        272
+      ],
+      "id": "9aa7f4dd-43f0-452e-922d-06c589a116ac",
+      "name": "Fall Back Brain",
+      "notesInFlow": true,
+      "credentials": {
+        "groqApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "Groq account"
+        }
+      },
+      "notes": "Backup AI if Gemini is busy"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "https://docs.google.com/spreadsheets/d/YOUR_LEADS_SHEET_ID/edit?gid=0#gid=0",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Leads",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/YOUR_LEADS_SHEET_ID/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Customer Name": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Customer_Name', ``, 'string') }}",
+            "Phone Number": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Phone_Number', ``, 'string') }}",
+            "Email": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Email', ``, 'string') }}",
+            "Inquiry": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Inquiry', ``, 'string') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Customer Name",
+              "displayName": "Customer Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Phone Number",
+              "displayName": "Phone Number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Inquiry",
+              "displayName": "Inquiry",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        1328,
+        272
+      ],
+      "id": "09085552-1217-4d89-b5b8-b75cf2c7782b",
+      "name": "Add Leads",
+      "notesInFlow": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      },
+      "disabled": true,
+      "notes": "OLD tool, switched off"
+    },
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "customer_name"
+            },
+            {
+              "name": "phone_number"
+            },
+            {
+              "name": "email"
+            },
+            {
+              "name": "inquiry"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        1936,
+        96
+      ],
+      "id": "d5a87ef2-670d-455e-bfa2-2f494387eef9",
+      "name": "Lead Start",
+      "notesInFlow": true,
+      "notes": "Gets name, phone, email, inquiry"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "https://docs.google.com/spreadsheets/d/YOUR_LEADS_SHEET_ID/edit?gid=0#gid=0",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Leads",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/YOUR_LEADS_SHEET_ID/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Customer Name": "={{ $json.customer_name }}",
+            "Phone Number": "={{ $json.phone_number }}",
+            "Email": "={{ $json.email }}",
+            "Inquiry": "={{ $json.inquiry }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Customer Name",
+              "displayName": "Customer Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Phone Number",
+              "displayName": "Phone Number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Inquiry",
+              "displayName": "Inquiry",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2144,
+        16
+      ],
+      "name": "Sheet: Save Lead",
+      "id": "5c88fd02-353b-4111-809f-1989f0f8e677",
+      "notesInFlow": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      },
+      "notes": "Adds a row in Leads sheet"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "efd2da7f-67d7-40d2-bcfb-21d9b10f0a36",
+              "leftValue": "={{ $('Lead Start').item.json.email }}",
+              "rightValue": "@",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2368,
+        16
+      ],
+      "id": "21d42a12-9bf5-4586-8db6-02de5f3eacf5",
+      "name": "Check: Has Mail",
+      "notesInFlow": true,
+      "notes": "Email has @ ? true=customer mail"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Lead Start').item.json.email }}",
+        "subject": "Thanks for contacting Bikrify",
+        "emailType": "text",
+        "message": "=Hi {{ $('Lead Start').item.json.customer_name }},\n\nThanks for reaching out to Bikrify. We received your inquiry about: {{ $('Lead Start').item.json.inquiry }}.\n\nOur team will contact you soon on {{ $('Lead Start').item.json.phone_number }}.\n\nBest regards,\nBikrify Team",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2592,
+        -48
+      ],
+      "id": "d9f3ce60-2b1c-4acc-b09c-959967692782",
+      "name": "Email: Customer",
+      "webhookId": "ea33de2e-52af-4f5d-9903-e6f2c29fe7c2",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "notesInFlow": true,
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "Gmail account 2"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "notes": "Thank-you email to customer"
+    },
+    {
+      "parameters": {
+        "sendTo": "YOUR_OWNER_EMAIL, SECOND_OWNER_EMAIL",
+        "subject": "=New Bikrify lead: {{ $('Lead Start').item.json.customer_name }}",
+        "emailType": "text",
+        "message": "=New lead from the chatbot.\n\nName: {{ $('Lead Start').item.json.customer_name }}\nPhone: {{ $('Lead Start').item.json.phone_number }}\nEmail: {{ $('Lead Start').item.json.email }}\nInquiry: {{ $('Lead Start').item.json.inquiry }}\n\nSaved in the Leads sheet.",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2832,
+        32
+      ],
+      "id": "8f62c82e-5a61-4b1e-8c10-ba3c2c68375a",
+      "name": "Email: Owner",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "webhookId": "2c30ffad-dcec-4527-8a71-15a20e4ab973",
+      "notesInFlow": true,
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "Gmail account 2"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "notes": "Lead alert email to owner"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "791b7c2a-d5ec-4e85-8938-fffc7939cb67",
+              "name": "status",
+              "value": "saved",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3040,
+        16
+      ],
+      "id": "78b1a0fa-126a-4bea-9565-057d8a097d5c",
+      "name": "Lead: Return",
+      "notesInFlow": true,
+      "notes": "Tells agent: saved"
+    },
+    {
+      "parameters": {
+        "description": "Save a customer lead. Call this once you have the customer name, phone number, email and what they are asking about. It saves the lead and emails the customer and the owner.",
+        "workflowId": {
+          "__rl": true,
+          "value": "R0wG6urULbzIaMY5",
+          "mode": "list",
+          "cachedResultName": "Bikrify Support Bot"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "customer_name": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('customer_name', ``, 'string') }}",
+            "phone_number": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('phone_number', ``, 'string') }}",
+            "email": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('email', ``, 'string') }}",
+            "inquiry": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('inquiry', ``, 'string') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "customer_name",
+              "displayName": "customer_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "phone_number",
+              "displayName": "phone_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "inquiry",
+              "displayName": "inquiry",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        1328,
+        432
+      ],
+      "id": "167e8e9e-a6f6-4395-803a-dd7f34ec89f6",
+      "name": "Tool: Save Lead",
+      "notesInFlow": true,
+      "notes": "Agent calls Chain 3 to save lead"
+    },
+    {
+      "parameters": {
+        "path": "fb_bot",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -848,
+        800
+      ],
+      "id": "b748db42-566e-4339-a512-b07ebeef5405",
+      "name": "Webhook",
+      "webhookId": "91dcb314-13dc-448d-99d6-b62ef2ab702f",
+      "notesInFlow": true,
+      "notes": "Meta rings here once to prove the URL is yours (GET)"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "be953dc1-0a53-420f-a71e-c1b7feea2d86",
+              "leftValue": "={{ $json.query['hub.verify_token'] }}",
+              "rightValue": "YOUR_VERIFY_TOKEN",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -624,
+        816
+      ],
+      "id": "229e595c-48b2-468c-8efb-49cc4cf927b5",
+      "name": "If",
+      "notesInFlow": true,
+      "notes": "Is the secret word from Meta = ours?"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $('Webhook').item.json.query['hub.challenge'] }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        -400,
+        736
+      ],
+      "id": "22263495-1204-4e9b-bfdd-a39e95151214",
+      "name": "Respond to Webhook",
+      "notesInFlow": true,
+      "notes": "YES: sends Meta its random number back"
+    },
+    {
+      "parameters": {
+        "respondWith": "noData",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        -64,
+        816
+      ],
+      "id": "d28a36e9-0f91-4c4c-a4d0-004697ba295a",
+      "name": "Respond to Webhook1",
+      "notesInFlow": true,
+      "notes": "NO: empty answer, Meta refuses"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "fb_bot",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -848,
+        1264
+      ],
+      "id": "c13de6fb-e7fa-4c8f-97cf-1f60bd7825ae",
+      "webhookId": "8e3b6a86-8d0a-445a-bdf7-80a37f273946",
+      "name": "FB: Message Hook",
+      "notesInFlow": true,
+      "notes": "Receives real customer messages from Meta"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "39452cf1-d01e-474f-8daf-86fbe066bdc3",
+              "leftValue": "={{ $json.body.entry[0].messaging[0].message?.text }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "6350f3d6-b3b5-41f1-962d-f43ea9fbe3d2",
+              "leftValue": "={{ $json.body.entry[0].messaging[0].message?.is_echo === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -624,
+        1264
+      ],
+      "id": "44699710-abc6-4dbd-8898-0534a623d42d",
+      "name": "FB: Skip Echo",
+      "notesInFlow": true,
+      "notes": "Has text AND is not the bot's own echo"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "60a0e1d1-ff8a-49bf-9c75-0a3db59ce047",
+              "name": "channel",
+              "value": "facebook",
+              "type": "string"
+            },
+            {
+              "id": "e7327e69-c223-4235-854c-c6be48b86edd",
+              "name": "user_id",
+              "value": "={{ $json.body.entry[0].messaging[0].sender.id }}",
+              "type": "string"
+            },
+            {
+              "id": "efc63d9e-57b1-4ac6-b289-fb3c78d82a6d",
+              "name": "text",
+              "value": "={{ $json.body.entry[0].messaging[0].message.text }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -400,
+        1264
+      ],
+      "id": "0569b910-c553-4dc0-a66a-a6bacb3faf49",
+      "name": "FB: Normalize",
+      "notesInFlow": true,
+      "notes": "Makes 3 simple fields: channel, user_id, text"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "149feb58-295a-4072-93cc-ce96495ea2c1",
+              "name": "channel",
+              "value": "telegram",
+              "type": "string"
+            },
+            {
+              "id": "5372d785-55a3-49f7-aa45-04afb7532d73",
+              "name": "user_id",
+              "value": "={{ $json.message.chat.id }}",
+              "type": "string"
+            },
+            {
+              "id": "a93a15a5-aa1a-46bd-a506-c791e648153c",
+              "name": "text",
+              "value": "={{ $json.message.text }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        624,
+        32
+      ],
+      "id": "82e5a0a7-f2d6-4f1f-aa6a-5478f756d601",
+      "name": "Telegram: Normalize",
+      "notesInFlow": true,
+      "notes": "Makes 3 simple fields: channel, user_id, text"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "10ea9854-4cec-4991-b405-9d464a4c06b1",
+              "leftValue": "={{ $('Telegram: Normalize').isExecuted }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1184,
+        32
+      ],
+      "id": "464d1870-6c36-4669-9209-5ca8689239d1",
+      "name": "Reply Channel?",
+      "notesInFlow": true,
+      "notes": "true = Telegram, false = Facebook"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://graph.facebook.com/v21.0/me/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ recipient: { id: $('FB: Normalize').item.json.user_id }, messaging_type: 'RESPONSE', message: { text: $json.output } }) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1520,
+        208
+      ],
+      "id": "a98d7272-d5fe-48cd-86d7-6dc7e680b404",
+      "name": "FB: Send Reply",
+      "notesInFlow": true,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "Facebook Page Token"
+        }
+      },
+      "notes": "Sends the AI answer to the Facebook customer"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "FAQ: File Changed": {
+      "main": [
+        [
+          {
+            "node": "FAQ: Download Doc",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "FAQ: Download Doc": {
+      "main": [
+        [
+          {
+            "node": "FAQ: Save to Vector DB",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "FAQ: Text Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "FAQ: Save to Vector DB",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "FAQ: Split by ---": {
+      "ai_textSplitter": [
+        [
+          {
+            "node": "FAQ: Text Loader",
+            "type": "ai_textSplitter",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram: Customer Message": {
+      "main": [
+        [
+          {
+            "node": "Telegram: Normalize",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Bikrify Support Agent": {
+      "main": [
+        [
+          {
+            "node": "Reply Channel?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agent Brain (Gemini)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Bikrify Support Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agent Memory (per chat)": {
+      "ai_memory": [
+        [
+          {
+            "node": "Bikrify Support Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tool: Search FAQ": {
+      "ai_tool": [
+        [
+          {
+            "node": "Bikrify Support Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tool: Search Embeddings": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Tool: Search FAQ",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Google Gemini": {
+      "ai_embedding": [
+        [
+          {
+            "node": "FAQ: Save to Vector DB",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fall Back Brain": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Bikrify Support Agent",
+            "type": "ai_languageModel",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Lead Start": {
+      "main": [
+        [
+          {
+            "node": "Sheet: Save Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sheet: Save Lead": {
+      "main": [
+        [
+          {
+            "node": "Check: Has Mail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check: Has Mail": {
+      "main": [
+        [
+          {
+            "node": "Email: Customer",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Email: Owner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email: Customer": {
+      "main": [
+        [
+          {
+            "node": "Email: Owner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email: Owner": {
+      "main": [
+        [
+          {
+            "node": "Lead: Return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tool: Save Lead": {
+      "ai_tool": [
+        [
+          {
+            "node": "Bikrify Support Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond to Webhook1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "FB: Message Hook": {
+      "main": [
+        [
+          {
+            "node": "FB: Skip Echo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "FB: Skip Echo": {
+      "main": [
+        [
+          {
+            "node": "FB: Normalize",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Telegram: Normalize": {
+      "main": [
+        [
+          {
+            "node": "Bikrify Support Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "FB: Normalize": {
+      "main": [
+        [
+          {
+            "node": "Bikrify Support Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reply Channel?": {
+      "main": [
+        [
+          {
+            "node": "Telegram: Send Reply",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "FB: Send Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "8fcaf211-50b3-4338-8815-de128c62cca4",
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "nodeGroups": [],
+  "id": "R0wG6urULbzIaMY5",
+  "tags": []
+}
